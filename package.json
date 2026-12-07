@@ -1,0 +1,11 @@
+{
+  "name": "hoyocalendar-cli",
+  "version": "1.0.0",
+  "description": "通过本机 HoYoCalendar 桌面端保存已确认的日程",
+  "license": "ISC",
+  "repository": "github:wujing1997/hoyocalendar-cli",
+  "type": "commonjs",
+  "bin": { "hoyocalendar": "src/cli/calendar.js" },
+  "engines": { "node": ">=18" },
+  "files": ["src", "skills", "scripts/install-agent-cli.ps1"]
+}
