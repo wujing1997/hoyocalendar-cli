@@ -5,7 +5,13 @@ $repo = Split-Path $PSScriptRoot -Parent
 $install = Join-Path $env:LOCALAPPDATA 'HoYoCalendarTools/agent-cli'
 $bin = (npm.cmd prefix -g).Trim()
 if ($LASTEXITCODE -ne 0 -or !$bin) { throw 'Cannot find the npm global command directory.' }
-foreach ($file in 'src/cli/calendar.js','src/cli/proposal.js','src/core/date-utils.js') {
+$files = @(
+    'package.json', 'skills/hoyocalendar/SKILL.md',
+    'src/cli/calendar.js', 'src/cli/proposal.js', 'src/cli/cloud.js',
+    'src/cli/cloud-client.js', 'src/cli/cloud-events.js', 'src/cli/cloud-workflow.js',
+    'src/core/date-utils.js', 'src/core/event-store.js'
+)
+foreach ($file in $files) {
     $target = Join-Path $install $file
     New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null
     Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $target

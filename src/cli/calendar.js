@@ -8,6 +8,8 @@ const { parseArgs } = require('node:util');
 const { proposal } = require('./proposal');
 
 const help = [
+  'hoyocalendar cloud --help  云端日历与日程助手（适用于 Muse）',
+  'hoyocalendar skill | --version',
   'hoyocalendar status',
   'hoyocalendar prepare --title "项目复盘" --date YYYY-MM-DD [--time HH:MM] [--reminder MINUTES]',
   'hoyocalendar add <same options> --request-id UUID --confirm',
@@ -17,6 +19,12 @@ const help = [
 async function run(argv) {
   const [command, ...args] = argv;
   if (!command || ['help', '--help', '-h'].includes(command)) return help;
+  if (command === 'cloud') return require('./cloud').runCloud(args);
+  if (command === '--version') return require('../../package.json').version;
+  if (command === 'skill') {
+    const file = path.join(__dirname, '../../skills/hoyocalendar/SKILL.md');
+    return fs.readFileSync(fs.existsSync(file) ? file : path.join(__dirname, '../../../../SKILL.md'), 'utf8');
+  }
   if (!['status', 'prepare', 'add'].includes(command)) throw new Error(help);
   const options = {};
   if (command !== 'status') {

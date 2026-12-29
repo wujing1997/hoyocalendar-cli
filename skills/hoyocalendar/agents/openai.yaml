@@ -1,4 +1,6 @@
 interface:
   display_name: "HoYoCalendar 日程"
-  short_description: "识别会话中值得安排的事项，先询问，再将确认的安排保存到桌面日历。"
-  default_prompt: "用 $hoyocalendar 判断当前会话是否有值得加入日程的事项。"
+  short_description: "发现约定时主动询问，按用户授权查询、创建或修改云端与本机日程。"
+  default_prompt: "用 $hoyocalendar 检查当前对话中有哪些确定的安排，在我同意后写入日历。"
+policy:
+  allow_implicit_invocation: true
