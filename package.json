@@ -1,6 +1,6 @@
 {
   "name": "hoyocalendar-cli",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "通过云端同步接口或本机桌面端管理已确认的 HoYoCalendar 日程",
   "license": "ISC",
   "repository": "github:wujing1997/hoyocalendar-cli",

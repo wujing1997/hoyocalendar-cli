@@ -18,12 +18,14 @@ description: 在 Muse、Codex 或 Claude Code 的对话中识别已确定的约�
 Muse 或服务器上的 Agent 使用 `hoyocalendar cloud`。需要 Node.js 18.7+、命令执行权限、出站 HTTPS 和持久化的私有用户主目录。若技能包自带 `scripts/cli/src/cli/calendar.js`，可直接用 `node "<技能目录>/scripts/cli/src/cli/calendar.js"` 代替 `hoyocalendar`。否则按用户授权安装发布版。
 
 ```sh
-npm install -g --ignore-scripts https://github.com/wujing1997/hoyocalendar-cli/releases/download/v1.1.0/hoyocalendar-cli-1.1.0.tgz
+npm install -g --ignore-scripts https://github.com/wujing1997/hoyocalendar-cli/releases/download/v1.2.0/hoyocalendar-cli-1.2.0.tgz
 hoyocalendar --version
 hoyocalendar cloud status
 ```
 
-未登录时，请用户在自己的私密终端运行 `hoyocalendar cloud login --email "账号邮箱"`，或用平台密钥工具通过受保护的标准输入调用 `hoyocalendar cloud login --credentials-stdin`，输入是只含 `email` 和 `password` 的 JSON 对象。也可由受信任的执行环境注入 `HOYOCALENDAR_ACCESS_TOKEN`。禁止让用户在对话中发送密码、令牌或会话文件。不得输出、复制或检查凭据。无法私密授权时停在连接步骤。没有可靠命令执行环境时说明限制。
+Muse 首选设备授权。未登录时运行 `hoyocalendar cloud login --device`，把返回的 `verificationUrl` 和 `userCode` 原样展示给用户，请本人在自己的浏览器打开 HoYoCalendar 授权页，输入短码并登录。验证码有效期 10 分钟。不要代填或代为批准，不要让用户把账号密码、令牌或会话文件发给你。不要读取本地会话文件。
+
+用户批准后，在同一环境、相同主目录运行 `hoyocalendar cloud status`。返回 `ready: true` 后继续之前的查询或已授权任务。若仍为 `pending`，请等待，每次检查至少间隔 5 秒。过期后核对设备列表再重试，明确拒绝后停止。授权登录本身不代表用户同意任何日程变更。
 
 ## 云端操作
 

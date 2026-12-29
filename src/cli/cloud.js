@@ -14,6 +14,7 @@ function today() {
 }
 
 const help = [
+  'hoyocalendar cloud login --device  浏览器批准后执行 cloud status',
   'hoyocalendar cloud login --email EMAIL [--password-stdin] | login --credentials-stdin',
   'hoyocalendar cloud status | logout',
   'hoyocalendar cloud list --from YYYY-MM-DD [--to YYYY-MM-DD] [--query 关键词]',
@@ -29,7 +30,7 @@ const help = [
 ].join('\n');
 
 const options = {
-  login: ['email', 'password-stdin', 'credentials-stdin'],
+  login: ['device', 'email', 'password-stdin', 'credentials-stdin'],
   logout: [], status: [],
   list: ['from', 'to', 'query'],
   prepare: ['action', 'id', 'scope', 'on', 'title', 'date', 'time', 'reminder',
@@ -38,7 +39,7 @@ const options = {
   apply: ['request-id', 'select', 'confirm'],
   discard: ['request-id'],
 };
-const flags = new Set(['password-stdin', 'credentials-stdin', 'json-stdin', 'no-preferences', 'confirm']);
+const flags = new Set(['device', 'password-stdin', 'credentials-stdin', 'json-stdin', 'no-preferences', 'confirm']);
 
 async function readPipe(input) {
   if (input.isTTY) throw new Error('请通过私密的标准输入管道传入数据。');
@@ -138,7 +139,8 @@ async function runCloud(argv, { home = os.homedir(), input = process.stdin, clie
     if (args['json-stdin'] && Object.keys(args).length !== 1) throw new Error('请单独使用 --json-stdin。');
     args.operation = args['json-stdin'] ? await jsonInput(input) : directAction(args);
   }
-  const login = cmd === 'login' ? await credentials(args, input) : null;
+  if (args.device && Object.keys(args).length !== 1) throw new Error('请单独使用 --device。');
+  const login = cmd === 'login' && !args.device ? await credentials(args, input) : null;
   const dir = privateDir(home);
   // Serialize refresh-token rotation and approval of the same request across CLI processes.
   const lock = path.join(dir, 'busy.lock');
@@ -147,9 +149,15 @@ async function runCloud(argv, { home = os.homedir(), input = process.stdin, clie
   try {
     const client = provided || createClient({ dir });
     cleanup(dir);
+    if (args.device) return await client.startDevice();
     if (cmd === 'login') return await client.login(login);
     if (cmd === 'logout') {
       try { return await client.logout(); } finally { cleanup(dir, true); }
+    }
+    const pending = await client.finishDevice?.();
+    if (pending) {
+      if (cmd === 'status') return pending;
+      throw new Error('等待本人授权，请用 cloud status 检查进度。');
     }
     const user = await client.me();
     if (cmd === 'status') return { ready: true, mode: 'cloud', accountId: user.id, timeZone: 'Asia/Shanghai', today: today() };

@@ -27,6 +27,7 @@ function validToken(value) {
 
 function createClient({ dir, fetchImpl = globalThis.fetch, env = process.env }) {
   const file = path.join(dir, 'cloud-session.json');
+  const pendingFile = path.join(dir, 'device-pending.json');
   // Never fall back to another account if an injected credential is invalid.
   const external = env.HOYOCALENDAR_ACCESS_TOKEN;
   let session;
@@ -145,6 +146,56 @@ function createClient({ dir, fetchImpl = globalThis.fetch, env = process.env }) 
     if (external !== undefined) throw new Error('请先移除 HOYOCALENDAR_ACCESS_TOKEN，再管理本地会话。');
   }
 
+  function clearPending() {
+    fs.rmSync(pendingFile, { force: true });
+  }
+
+  function pairingInfo(pair) {
+    return {
+      ready: false, state: 'pending', verificationUrl: ORIGIN + '/api/v1/auth/device',
+      userCode: pair.code, expiresAt: new Date(pair.expires).toISOString(), interval: 5,
+      next: '请本人打开授权页，核对短码并登录。批准后在同一环境运行 hoyocalendar cloud status。',
+    };
+  }
+
+  async function startDevice() {
+    requireManagedSession();
+    if (readSession()) throw new Error('已有登录会话，请先检查 cloud status。切换账号前需明确退出。');
+    if (fs.existsSync(pendingFile)) {
+      const info = await finishDevice();
+      return info || { ready: true, loggedIn: true };
+    }
+    const data = await send('/api/v1/auth/device/start', {});
+    if (!validToken(data?.device_code) || !/^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(data.user_code) ||
+        data.expires_in !== 600 || data.verification_uri !== ORIGIN + '/api/v1/auth/device') {
+      throw new Error('无效的设备授权响应。');
+    }
+    const pair = {
+      secret: data.device_code, code: data.user_code, expires: Date.now() + 600000,
+    };
+    fs.writeFileSync(pendingFile, JSON.stringify(pair), { mode: 0o600, flag: 'wx' });
+    return pairingInfo(pair);
+  }
+
+  async function finishDevice() {
+    if (external !== undefined || !fs.existsSync(pendingFile)) return null;
+    if (readSession()) { clearPending(); return null; }
+    let pair;
+    try { pair = JSON.parse(fs.readFileSync(pendingFile, 'utf8')); }
+    catch { throw new Error('设备授权记录已损坏，请执行 cloud logout 清理。'); }
+    const data = pair.expires <= Date.now() ? { state: 'expired' }
+      : await send('/api/v1/auth/device/token', { device_code: pair.secret });
+    if (data?.state === 'pending') return pairingInfo(pair);
+    if (data?.state === 'unavailable') throw new Error('请检查账号是否可用或设备数是否已达上限，再运行 cloud status。');
+    if (['expired', 'denied'].includes(data?.state)) {
+      clearPending();
+      throw new Error(data.state === 'denied' ? '用户已拒绝连接。' : '授权已过期或已被领取。请核对设备列表后重新发起 cloud login --device。');
+    }
+    saveSession(data, 'Muse · HoYoCalendar CLI ' + String(data?.device_id).slice(0, 8));
+    clearPending();
+    return null;
+  }
+
   async function login({ email, password }) {
     requireManagedSession();
     if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
@@ -159,6 +210,7 @@ function createClient({ dir, fetchImpl = globalThis.fetch, env = process.env }) 
     }
     const data = await send(LOGIN, { email: email.trim(), password, device_name: device });
     saveSession(data, device);
+    clearPending();
     return { loggedIn: true };
   }
 
@@ -170,6 +222,7 @@ function createClient({ dir, fetchImpl = globalThis.fetch, env = process.env }) 
       throw new Error('已清除本地会话，未能确认云端撤销。请在日历的设备列表中检查 Muse 会话。');
     } finally {
       forget();
+      clearPending();
     }
     return { loggedOut: true };
   }
@@ -182,7 +235,7 @@ function createClient({ dir, fetchImpl = globalThis.fetch, env = process.env }) 
     return { id: data.id, email: data.email };
   }
 
-  return { login, logout, me, request };
+  return { login, logout, me, request, startDevice, finishDevice };
 }
 
 module.exports = { createClient };

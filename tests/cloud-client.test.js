@@ -138,3 +138,34 @@ test('ambiguous write failures are not replayed, and failed logout clears local 
   assert.equal(calls.length, 4);
   assert.equal(fs.existsSync(file), false);
 });
+
+test('device flow keeps the exchange secret local, resumes and persists only the new session', async t => {
+  const { client, dir, responses, calls } = setup(t);
+  const grant = {
+    device_code: 'mock-private-secret', user_code: 'ABCDE-62345',
+    verification_uri: host + '/api/v1/auth/device', expires_in: 600,
+  };
+  responses.push(json(grant), json({ state: 'pending' }), json(tokens(5)), json(account));
+  const shown = await client().startDevice();
+  assert.equal(shown.userCode, grant.user_code);
+  assert.ok(!JSON.stringify(shown).includes(grant.device_code));
+  assert.deepEqual(await client().finishDevice(), shown);
+  assert.equal(await client().finishDevice(), null);
+  assert.equal(JSON.parse(calls[2].body).device_code, grant.device_code);
+  assert.deepEqual(fs.readdirSync(dir), ['cloud-session.json']);
+  assert.deepEqual(await client().me(), account);
+  await assert.rejects(client().startDevice(), /已有登录/);
+});
+
+test('rejected and expired requests do not create a session', async t => {
+  const { client, dir, responses } = setup(t);
+  for (const state of ['denied', 'expired']) {
+    responses.push(json({
+      device_code: 'mock-private-secret', user_code: 'ABCDE-23456',
+      verification_uri: host + '/api/v1/auth/device', expires_in: 600,
+    }), json({ state }));
+    await client().startDevice();
+    await assert.rejects(client().finishDevice(), /拒绝|过期/);
+    assert.deepEqual(fs.readdirSync(dir), []);
+  }
+});

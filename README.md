@@ -2,7 +2,7 @@
 
 让 Muse 等远程 Agent 通过 HoYoCalendar 云端账号管理日历。电脑关机也能保存，登录同一账号的客户端下次同步时可见。Windows 上仍可使用原来的本机模式。
 
-[下载 Skill 和 CLI 合集](https://github.com/wujing1997/hoyocalendar-cli/releases/download/v1.1.0/hoyocalendar-skill-1.1.0.zip) · [查看 Skill](skills/hoyocalendar/SKILL.md) · [GitHub Release](https://github.com/wujing1997/hoyocalendar-cli/releases/tag/v1.1.0)
+[下载 Skill 和 CLI 合集](https://github.com/wujing1997/hoyocalendar-cli/releases/download/v1.2.0/hoyocalendar-skill-1.2.0.zip) · [查看 Skill](skills/hoyocalendar/SKILL.md) · [GitHub Release](https://github.com/wujing1997/hoyocalendar-cli/releases/tag/v1.2.0)
 
 ## 给 Muse 的接入步骤
 
@@ -13,7 +13,7 @@
 3. 在相同环境私密授权。先核对 `cloud status`，再通过一次只读日程查询确认账号。平台的命令执行审批仍然生效。
 
 ```sh
-npm install -g --ignore-scripts https://github.com/wujing1997/hoyocalendar-cli/releases/download/v1.1.0/hoyocalendar-cli-1.1.0.tgz
+npm install -g --ignore-scripts https://github.com/wujing1997/hoyocalendar-cli/releases/download/v1.2.0/hoyocalendar-cli-1.2.0.tgz
 hoyocalendar --version
 hoyocalendar skill
 hoyocalendar cloud --help
@@ -25,7 +25,20 @@ hoyocalendar cloud --help
 
 如果平台不能运行命令或不能提供私密授权通道，单独导入技能文档无法连接账号。此版本只使用现有云端接口，无需启动桌面端、开放本机端口或部署新服务。
 
-## 私密授权
+## Muse 设备授权登录
+
+推荐在 Muse 的私有命令执行环境中运行下面的命令。你的密码只需在本人浏览器的 HoYoCalendar 页面输入。
+
+```sh
+hoyocalendar cloud login --device
+```
+
+1. Muse 将返回的 `verificationUrl` 和一次性短码 `userCode` 提供给你。只批准自己刚发起的请求。验证码有效期为 10 分钟。
+2. 在自己的浏览器打开 [HoYoCalendar 授权页](https://124.220.210.116/api/v1/auth/device)，核对地址，输入短码和日历账号密码，勾选并授权。不要把密码发给 Muse。
+3. 让 Muse 在同一运行环境执行 `hoyocalendar cloud status`。出现 `ready: true` 即完成。等待时返回 `pending`，请间隔至少 5 秒再检查。后续的云端命令也会尝试领取已批准的会话。拒绝后停止，过期后重新发起。
+4. 设备获得完整账号会话，包括读写和删除日程。请仅在可信、持久且私有的环境授权。需要解绑时，在日历的设备会话中撤销对应的 Muse 设备，或运行 `hoyocalendar cloud logout`。
+
+## 其他私密授权方式
 
 在由你掌控的私密交互式终端运行以下命令。输入密码时不回显。请在运行 CLI 的那台机器上登录。
 
@@ -104,7 +117,7 @@ hoyocalendar cloud plan --date 2027-01-08 --message "下周找两个空闲的上
 需要同一系统用户下的 HoYoCalendar 3.0.18 或以上版本，驻留托盘即可。只安装命令行可沿用上面的 npm 命令。以下配套脚本会安装 CLI、技能，并向 Codex 和已存在的 Claude Code 配置目录追加一条主动询问规则。安装后开启新会话。
 
 ```powershell
-git clone --branch v1.1.0 https://github.com/wujing1997/hoyocalendar-cli.git
+git clone --branch v1.2.0 https://github.com/wujing1997/hoyocalendar-cli.git
 cd hoyocalendar-cli
 .\scripts\install-agent-cli.ps1
 hoyocalendar status
